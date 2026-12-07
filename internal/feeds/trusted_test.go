@@ -114,3 +114,42 @@ func TestDefaultFeeds_TrustedFeedsAreTextOnly(t *testing.T) {
 	}
 	assert.Equal(t, 16, n)
 }
+
+// NarrowOnly 源只丢弃过宽条目，其余照常入表；统计与入表条数一致
+func TestUpdate_NarrowOnlyFeedDropsBroadPrefixes(t *testing.T) {
+	body := "1.2.3.4\n42.128.0.0/12\n198.18.0.0/15\n5.6.0.0/20\n5.7.0.0/19\n" +
+		"2a05:f681::/32\n2001:678:780::/48\n2408:8214::1\n"
+	srv := textServer(func() (int, string) { return http.StatusOK, body })
+	defer srv.Close()
+	s := NewStore([]Feed{{ID: "narrow", URL: srv.URL, NarrowOnly: true}}, fastFetch, discardLog())
+	require.True(t, s.Update(context.Background()))
+
+	for _, ip := range []string{"1.2.3.4", "5.6.15.1", "2001:678:780::1", "2408:8214::1"} {
+		assert.True(t, isRisky(s, ip), ip)
+	}
+	for _, ip := range []string{"42.130.0.1", "198.18.0.1", "5.7.0.1", "2a05:f681::1"} {
+		assert.False(t, isRisky(s, ip), ip)
+	}
+	st := s.Stats()
+	assert.Equal(t, 2, st.ParsedIPs)
+	assert.Equal(t, 2, st.ParsedCIDRs)
+	assert.Equal(t, 0, st.SpecialRanges)
+}
+
+// 全部条目都过宽时按空源处理，沿用上次数据
+func TestUpdate_NarrowOnlyFeedAllBroadIsEmpty(t *testing.T) {
+	var broad atomic.Bool
+	srv := textServer(func() (int, string) {
+		if broad.Load() {
+			return http.StatusOK, "42.128.0.0/12\n"
+		}
+		return http.StatusOK, "1.2.3.4\n"
+	})
+	defer srv.Close()
+	s := NewStore([]Feed{{ID: "narrow", URL: srv.URL, NarrowOnly: true}}, fastFetch, discardLog())
+	require.True(t, s.Update(context.Background()))
+	broad.Store(true)
+	s.Update(context.Background())
+	assert.True(t, isRisky(s, "1.2.3.4"))
+	assert.False(t, isRisky(s, "42.130.0.1"))
+}
