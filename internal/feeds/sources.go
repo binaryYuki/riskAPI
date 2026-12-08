@@ -34,6 +34,9 @@ type Feed struct {
 	// Trusted 可信来源（官方公布的爬虫/监控/支付回调网段）：只进入可信表，命中的 IP 不判定为风险，
 	// ID 作为 isTrustedBot 返回。入表前经 checkTrusted 校验，Tags/TagOnly 不生效
 	Trusted bool
+	// NarrowOnly 只采信窄前缀：丢弃宽于 v4 /20、v6 /48 的条目（单方维护、含大段的源，
+	// 避免其新增的大网段未经其他源印证就直接生效）
+	NarrowOnly bool
 }
 
 // trustedListBase 可信网段镜像：sefinek/trusted-ips-whitelist 每 6 小时从各厂商官方地址同步并归一化为纯文本
@@ -45,8 +48,7 @@ func trusted(id string) Feed {
 
 // DefaultFeeds 默认数据源。合并时按此顺序进行，同一前缀出现在多个源时后者的 ID 生效。
 //
-// 未收录（与现有数据重复）：feodo、dshield 已 100% 被 firehol-level1 等覆盖，
-// et-compromised 覆盖 99.7%；云厂商官方段已在 data/idc；
+// 未收录（与现有数据重复）：dshield 已 100% 被 firehol-level1 等覆盖；云厂商官方段已在 data/idc；
 // iCloud Private Relay 已由 data/idc/apple.txt 覆盖（netlists.ProxyProviders 标记为代理）。
 var DefaultFeeds = []Feed{
 	// 机房 IP 访问即视为风险（本质与 VPN 相同）；同时作为 isIdc 的备份来源，补充 data/idc 未覆盖的厂商
@@ -58,6 +60,10 @@ var DefaultFeeds = []Feed{
 	{ID: "projecthoneypot", URL: "https://www.projecthoneypot.org/list_of_ips.php?t=d&rss=1", Format: FormatRSS},
 	{ID: "tor-bulk-exit", URL: "https://check.torproject.org/torbulkexitlist", Tags: TagProxy},
 	{ID: "danger.rulez.sk", URL: "https://danger.rulez.sk/projects/bruteforceblocker/blist.php"},
+	// 综合恶意 IP：与下方各源重合较多（ustc 约 79%、netapi 约 65%），排在前面让重合部分保留更具体的来源 ID。
+	// ustc 含 /12 级大段与保留网段（接入时均已被 firehol-level1 / spamhaus 覆盖），只采信其窄前缀
+	{ID: "ustc-blackip", URL: "https://blackip.ustc.edu.cn/list.php?txt", NarrowOnly: true},
+	{ID: "netapi-compromised", URL: "https://netapi.com/api2/?method=compromised&dataset_type=ip"},
 	{ID: "spamhaus", URL: "https://www.spamhaus.org/drop/drop.txt"},
 	{ID: "spamhaus-dropv6", URL: "https://www.spamhaus.org/drop/dropv6.txt"},
 	{ID: "cinsscore", URL: "https://cinsscore.com/list/ci-badguys.txt"},
@@ -67,6 +73,9 @@ var DefaultFeeds = []Feed{
 	{ID: "firehol-level2", URL: "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level2.netset"},
 	{ID: "firehol-level3", URL: "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level3.netset"},
 	{ID: "firehol-level4", URL: "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level4.netset"},
+	// 几乎全部已被 firehol 覆盖（feodo 100%、et-compromised 99.7%），排在其后只为给出更具体的命中原因
+	{ID: "et-compromised", URL: "https://rules.emergingthreats.net/blockrules/compromised-ips.txt"},
+	{ID: "feodo", URL: "https://feodotracker.abuse.ch/downloads/ipblocklist.txt"},
 	{ID: "greensnow", URL: "https://blocklist.greensnow.co/greensnow.txt"},
 	{ID: "binarydefense", URL: "https://www.binarydefense.com/banlist.txt"},
 	{ID: "stopforumspam-toxic", URL: "https://www.stopforumspam.com/downloads/toxic_ip_cidr.txt"},

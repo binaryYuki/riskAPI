@@ -473,6 +473,7 @@ GET /api/honeytrap/source/{id}`（需要管理令牌）。
 - Dan.me.uk Tor列表
 - Spamhaus DROP（IPv4 + IPv6）、AbuseIPDB（置信度 100、30 天镜像）、Binary Defense、StopForumSpam 滥用网段
 - 公开代理列表（monosans、TheSpeedX），仅标记 `isProxy`
+- 中科大 USTC blackip、NetAPI 失陷主机、Emerging Threats 失陷主机、Feodo Tracker 僵尸网络 C2
 - 其他开源威胁情报源
 
 ### 可信来源 (`isTrustedBot`)

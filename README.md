@@ -487,6 +487,7 @@ From [sefinek/trusted-ips-whitelist](https://github.com/sefinek/trusted-ips-whit
 - Payment webhooks: stripewebhook, paypal, paddle
 
 User-triggered fetchers (Google user-triggered fetchers, ChatGPT-User, …, effectively proxies), ASN-derived ranges and scanners (Shodan, Censys) are excluded. To guard against a tampered mirror, a source containing a prefix broader than IPv4 /20 or IPv6 /48, or more than 4096 entries, is rejected as a whole and its last good data is kept.
+- USTC blackip, NetAPI compromised IPs, Emerging Threats compromised IPs, Feodo Tracker botnet C2
 - Other open-source threat intelligence sources
 
 ### Geolocation Data Sources

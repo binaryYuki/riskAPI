@@ -127,6 +127,11 @@ func (s *Store) fetchOnce(ctx context.Context, client *http.Client, feed Feed, c
 	if err != nil {
 		return fetched{}, err
 	}
+	if feed.NarrowOnly {
+		if n := s.dropBroad(data); n > 0 {
+			s.log.Debug("dropped overly broad prefixes", "source", feed.ID, "dropped", n)
+		}
+	}
 	if len(data.prefixes) == 0 {
 		return fetched{}, errEmptySource
 	}
