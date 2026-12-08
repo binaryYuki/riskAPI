@@ -9,5 +9,8 @@
     "esbuild": "0.28.2",
     "javascript-obfuscator": "5.8.0",
     "typescript": "6.0.3"
+  },
+  "overrides": {
+    "zod": "^4.6.6"
   }
 }
